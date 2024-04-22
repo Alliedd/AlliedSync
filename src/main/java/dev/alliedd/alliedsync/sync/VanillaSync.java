@@ -130,7 +130,7 @@ public class VanillaSync {
             }
         }
         //Mod support
-        ModsSupport modsSupport = new ModsSupport();
+        CuriosSupport modsSupport = new CuriosSupport();
         modsSupport.onPlayerJoin(serverPlayer);
         serverPlayer.addTag("player_synced");
 
@@ -160,7 +160,7 @@ public class VanillaSync {
         if(!event.getEntity().getTags().contains("player_synced")) return;
         Store(event.getPlayer(),false,Dist.CLIENT.isDedicatedServer());
         //Mod support
-        ModsSupport modsSupport = new ModsSupport();
+        CuriosSupport modsSupport = new CuriosSupport();
         modsSupport.onPlayerLeave(event.getPlayer());
     }
 
@@ -186,7 +186,7 @@ public class VanillaSync {
         JDBCsetUp.executeUpdate("UPDATE player_data SET online= false WHERE uuid='"+player_uuid+"';");
         Store(event.getPlayer(),false,Dist.CLIENT.isDedicatedServer());
         //Mod support
-        ModsSupport modsSupport = new ModsSupport();
+        CuriosSupport modsSupport = new CuriosSupport();
         modsSupport.onPlayerLeave(event.getPlayer());
         event.getEntity().removeTag("player_synced");
     }

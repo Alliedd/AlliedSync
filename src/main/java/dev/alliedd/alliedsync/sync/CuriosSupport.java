@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 
-public class ModsSupport {
+public class CuriosSupport {
 
     public void onPlayerJoin(PlayerEntity player) throws SQLException {
         if (ModList.get().isLoaded("curios")) {
