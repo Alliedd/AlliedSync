@@ -51,7 +51,7 @@ public class ModsSupport {
 
     public void onPlayerLeave(PlayerEntity player) throws SQLException {
         if (ModList.get().isLoaded("curios")) {
-           StoreCurios(player, false);
+           StoreCurios(player, true);
         }
     }
 
