@@ -5,8 +5,8 @@ plugins {
 }
 
 version = mod_version
-group = 'vip.fubuki.playersync' // http://maven.apache.org/guides/mini/guide-naming-conventions.html
-archivesBaseName = 'playersync'
+group = 'dev.alliedd.alliedsync' // http://maven.apache.org/guides/mini/guide-naming-conventions.html
+archivesBaseName = 'alliedsync'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(8)
 
@@ -34,7 +34,7 @@ minecraft {
             property 'forge.logging.console.level', 'debug'
 
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
-            property 'forge.enabledGameTestNamespaces', 'playersync'
+            property 'forge.enabledGameTestNamespaces', 'alliedsync'
 
             mods {
                 playsersync {
@@ -50,10 +50,10 @@ minecraft {
 
             property 'forge.logging.console.level', 'debug'
 
-            property 'forge.enabledGameTestNamespaces', 'playersync'
+            property 'forge.enabledGameTestNamespaces', 'alliedsync'
 
             mods {
-                playersync {
+                alliedsync {
                     source sourceSets.main
                 }
             }
@@ -69,13 +69,13 @@ minecraft {
 
             property 'forge.logging.console.level', 'debug'
 
-            property 'forge.enabledGameTestNamespaces', 'playersync'
+            property 'forge.enabledGameTestNamespaces', 'alliedsync'
 
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${buildDir}/createSrgToMcp/output.srg"
 
             mods {
-                playersync {
+                alliedsync {
                     source sourceSets.main
                 }
             }
@@ -89,10 +89,10 @@ minecraft {
             property 'forge.logging.console.level', 'debug'
 
             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
-            args '--mod', 'playersync', '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+            args '--mod', 'alliedsync', '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
 
             mods {
-                playersync{
+                alliedsync{
                     source sourceSets.main
                 }
             }
@@ -125,13 +125,14 @@ dependencies {
     runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:1.16.5-4.1.0.1")
     compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:1.16.5-4.1.0.1:api")
     implementation fg.deobf("curse.maven:MySQL-561280:3685108")
+    implementation fg.deobf("curse.maven:mine-mine-no-mi-78726:4682386")
 }
 
 // Example for how to get properties into the manifest for reading at runtime.
 jar {
     manifest {
         attributes([
-                "Specification-Title"     : "playersync",
+                "Specification-Title"     : "alliedsync",
                 "Specification-Vendor"    : "examplemodsareus",
                 "Specification-Version"   : "1", // We are version 1 of ourselves
                 "Implementation-Title"    : project.name,

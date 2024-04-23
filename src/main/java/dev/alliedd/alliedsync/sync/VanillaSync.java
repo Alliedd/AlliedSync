@@ -1,7 +1,7 @@
 package dev.alliedd.alliedsync.sync;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import dev.alliedd.alliedsync.config.JdbcConfig;
+import dev.alliedd.alliedsync.config.SQLConfig;
 import dev.alliedd.alliedsync.util.LocalJsonUtil;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
@@ -17,7 +17,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.server.FMLServerStoppedEvent;
-import dev.alliedd.alliedsync.util.JDBCsetUp;
+import dev.alliedd.alliedsync.util.SQLSetup;
 import dev.alliedd.alliedsync.util.PSThreadPoolFactory;
 
 import java.io.File;
@@ -41,7 +41,7 @@ public class VanillaSync {
 
     public static void doPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) throws SQLException, CommandSyntaxException, IOException {
         String player_uuid = event.getEntity().getUUID().toString();
-        JDBCsetUp.QueryResult queryResult=JDBCsetUp.executeQuery("SELECT online, last_server FROM player_data WHERE uuid='"+player_uuid+"';");
+        SQLSetup.QueryResult queryResult= SQLSetup.executeQuery("SELECT online, last_server FROM player_data WHERE uuid='"+player_uuid+"';");
         ResultSet resultSet=queryResult.getResultSet();
         ServerPlayerEntity serverPlayer = (ServerPlayerEntity) event.getEntity();
         if(!resultSet.next()){
@@ -50,11 +50,11 @@ public class VanillaSync {
         }
         boolean online = resultSet.getBoolean("online");
         int lastServer = resultSet.getInt("last_server");
-        queryResult=JDBCsetUp.executeQuery("SELECT * FROM player_data WHERE uuid='"+player_uuid+"';");
+        queryResult= SQLSetup.executeQuery("SELECT * FROM player_data WHERE uuid='"+player_uuid+"';");
         resultSet= queryResult.getResultSet();
         if(online) {
 
-            queryResult=JDBCsetUp.executeQuery("SELECT last_update,enable FROM server_info WHERE id='"+lastServer+"';");
+            queryResult= SQLSetup.executeQuery("SELECT last_update,enable FROM server_info WHERE id='"+lastServer+"';");
             ResultSet getServerInfo = queryResult.getResultSet();
             if(getServerInfo.next()){
                 long last_update = getServerInfo.getLong("last_update");
@@ -64,15 +64,15 @@ public class VanillaSync {
                     serverPlayer.connection.disconnect(new StringTextComponent("playersync.already_online"));
                     return;
                 }
-                JDBCsetUp.executeUpdate("UPDATE server_info SET enable=false WHERE id=" + lastServer+";");
+                SQLSetup.executeUpdate("UPDATE server_info SET enable=false WHERE id=" + lastServer+";");
             }
 
             getServerInfo.close();
 
 
         }
-        JDBCsetUp.executeUpdate("UPDATE server_info SET last_update=" + System.currentTimeMillis() + " WHERE id=" + JdbcConfig.SERVER_ID.get()+";");
-        JDBCsetUp.executeUpdate("UPDATE player_data SET online=true,last_server=" + JdbcConfig.SERVER_ID.get() + " WHERE uuid='"+player_uuid+"';");
+        SQLSetup.executeUpdate("UPDATE server_info SET last_update=" + System.currentTimeMillis() + " WHERE id=" + SQLConfig.SERVER_ID.get()+";");
+        SQLSetup.executeUpdate("UPDATE player_data SET online=true,last_server=" + SQLConfig.SERVER_ID.get() + " WHERE uuid='"+player_uuid+"';");
         if(resultSet.next()) {
             //Easy Part
             serverPlayer.setHealth(resultSet.getInt("health"));
@@ -114,7 +114,7 @@ public class VanillaSync {
             //Advancements
             File gameDir = Objects.requireNonNull(serverPlayer.getServer()).getServerDirectory();
             if(Dist.CLIENT.isDedicatedServer()){
-                File advancements = new File(gameDir, JdbcConfig.SYNC_WORLD.get().get(0)+"/advancements"+"/"+player_uuid+".json");
+                File advancements = new File(gameDir, SQLConfig.SYNC_WORLD.get().get(0)+"/advancements"+"/"+player_uuid+".json");
                 if (!advancements.exists()) {
                     advancements.createNewFile();
                 }
@@ -131,9 +131,11 @@ public class VanillaSync {
         }
         //Mod support
         CuriosSupport modsSupport = new CuriosSupport();
+        MMNMSupport modSupport = new MMNMSupport();
         modsSupport.onPlayerJoin(serverPlayer);
-        serverPlayer.addTag("player_synced");
+        modSupport.onPlayerJoin(serverPlayer);
 
+        serverPlayer.addTag("player_synced");
         resultSet.close();
     }
 
@@ -156,12 +158,9 @@ public class VanillaSync {
     }
 
     public static void doPlayerSaveToFile(PlayerEvent.SaveToFile event) throws SQLException, IOException {
-        JDBCsetUp.executeUpdate("UPDATE server_info SET last_update=" + System.currentTimeMillis() + " WHERE id=" + JdbcConfig.SERVER_ID.get()+";");
+        SQLSetup.executeUpdate("UPDATE server_info SET last_update=" + System.currentTimeMillis() + " WHERE id=" + SQLConfig.SERVER_ID.get()+";");
         if(!event.getEntity().getTags().contains("player_synced")) return;
         Store(event.getPlayer(),false,Dist.CLIENT.isDedicatedServer());
-        //Mod support
-        CuriosSupport modsSupport = new CuriosSupport();
-        modsSupport.onPlayerLeave(event.getPlayer());
     }
 
     @SubscribeEvent
@@ -177,22 +176,21 @@ public class VanillaSync {
 
     @SubscribeEvent
     public static void onServerShutdown(FMLServerStoppedEvent event) throws SQLException {
-        JDBCsetUp.executeUpdate("UPDATE server_info SET enable= false WHERE id=" + JdbcConfig.SERVER_ID.get()+";");
+        SQLSetup.executeUpdate("UPDATE server_info SET enable= false WHERE id=" + SQLConfig.SERVER_ID.get()+";");
     }
 
     public static void doPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) throws SQLException, IOException {
-        if(!event.getEntity().getTags().contains("player_synced")) return;
         String player_uuid = event.getEntity().getUUID().toString();
-        JDBCsetUp.executeUpdate("UPDATE player_data SET online= false WHERE uuid='"+player_uuid+"';");
+        SQLSetup.executeUpdate("UPDATE player_data SET online= false WHERE uuid='"+player_uuid+"';");
         Store(event.getPlayer(),false,Dist.CLIENT.isDedicatedServer());
-        //Mod support
-        CuriosSupport modsSupport = new CuriosSupport();
-        modsSupport.onPlayerLeave(event.getPlayer());
-        event.getEntity().removeTag("player_synced");
     }
 
     @SubscribeEvent
-    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) throws SQLException {
+        CuriosSupport modsSupport = new CuriosSupport();
+        MMNMSupport modSupport = new MMNMSupport();
+        modsSupport.onPlayerLeave(event.getPlayer());
+        modSupport.onPlayerLeave(event.getPlayer());
         executorService.submit(()->{
             try {
                 doPlayerLogout(event);
@@ -242,7 +240,7 @@ public class VanillaSync {
         File advancements = null;
         File gameDir = Objects.requireNonNull(player.getServer()).getServerDirectory();
         if(isServer){
-            advancements = new File(gameDir, JdbcConfig.SYNC_WORLD.get().get(0)+"/advancements"+"/"+player_uuid+".json");
+            advancements = new File(gameDir, SQLConfig.SYNC_WORLD.get().get(0)+"/advancements"+"/"+player_uuid+".json");
         }else{
 //            File gameDir = Minecraft.getInstance().gameDirectory;
             File[] files=ScanAdvancementsFile(player_uuid, gameDir);
@@ -264,14 +262,14 @@ public class VanillaSync {
 
         //SQL Operation
         if(init){
-            JDBCsetUp.executeUpdate("INSERT INTO player_data (uuid,armor,inventory,enderchest,advancements,effects,xp,food_level,health,score,online) VALUES ('"+player_uuid+"','"+equipment+"','"+inventoryMap+"','"+ender_chest+"','"+advancements+"','"+effectMap+"','"+XP+"','"+food_level+"','"+health+"','"+score+"',online=true);");
-        }else JDBCsetUp.executeUpdate("UPDATE player_data SET inventory = '"+inventoryMap+"',armor='"+equipment+"' ,xp='"+XP+"',effects='"+effectMap+"',enderchest='"+ender_chest+"',score='"+score+"',food_level='"+food_level+"',health='"+health+"',advancements='"+json+"' WHERE uuid = '"+player_uuid+"';");
+            SQLSetup.executeUpdate("INSERT INTO player_data (uuid,armor,inventory,enderchest,advancements,effects,xp,food_level,health,score,online) VALUES ('"+player_uuid+"','"+equipment+"','"+inventoryMap+"','"+ender_chest+"','"+advancements+"','"+effectMap+"','"+XP+"','"+food_level+"','"+health+"','"+score+"',online=true);");
+        }else SQLSetup.executeUpdate("UPDATE player_data SET inventory = '"+inventoryMap+"',armor='"+equipment+"' ,xp='"+XP+"',effects='"+effectMap+"',enderchest='"+ender_chest+"',score='"+score+"',food_level='"+food_level+"',health='"+health+"',advancements='"+json+"' WHERE uuid = '"+player_uuid+"';");
     }
 
     private static File[] ScanAdvancementsFile(String player_uuid, File gameDir) {
-        File[] files = new File[JdbcConfig.SYNC_WORLD.get().size()];
-        for (int i = 0; i < JdbcConfig.SYNC_WORLD.get().size(); i++) {
-            File advanceFile=new File(gameDir, "saves/"+JdbcConfig.SYNC_WORLD.get().get(i)+"/advancements"+"/"+player_uuid+".json");
+        File[] files = new File[SQLConfig.SYNC_WORLD.get().size()];
+        for (int i = 0; i < SQLConfig.SYNC_WORLD.get().size(); i++) {
+            File advanceFile=new File(gameDir, "saves/"+ SQLConfig.SYNC_WORLD.get().get(i)+"/advancements"+"/"+player_uuid+".json");
             if(!advanceFile.exists()) continue;
             files[i] = advanceFile;
         }

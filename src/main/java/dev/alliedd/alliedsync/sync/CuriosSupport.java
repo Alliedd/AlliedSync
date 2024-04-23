@@ -1,7 +1,7 @@
 package dev.alliedd.alliedsync.sync;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import dev.alliedd.alliedsync.util.JDBCsetUp;
+import dev.alliedd.alliedsync.util.SQLSetup;
 import dev.alliedd.alliedsync.util.LocalJsonUtil;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -15,16 +15,12 @@ import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 
-
 public class CuriosSupport {
 
     public void onPlayerJoin(PlayerEntity player) throws SQLException {
         if (ModList.get().isLoaded("curios")) {
-            /*
-              Curios Support
-             */
             LazyOptional<IItemHandlerModifiable> itemHandler = top.theillusivec4.curios.api.CuriosApi.getCuriosHelper().getEquippedCurios(player);
-            JDBCsetUp.QueryResult queryResult=JDBCsetUp.executeQuery("SELECT curios_item FROM curios WHERE uuid = '"+player.getUUID()+"';");
+            SQLSetup.QueryResult queryResult= SQLSetup.executeQuery("SELECT curios_item FROM curios WHERE uuid = '"+player.getUUID()+"';");
             ResultSet resultSet = queryResult.getResultSet();
             if(resultSet.next()) {
                 String curios_data=resultSet.getString("curios_item");
@@ -51,7 +47,7 @@ public class CuriosSupport {
 
     public void onPlayerLeave(PlayerEntity player) throws SQLException {
         if (ModList.get().isLoaded("curios")) {
-           StoreCurios(player, true);
+           StoreCurios(player, false);
         }
     }
 
@@ -67,9 +63,9 @@ public class CuriosSupport {
             }
         });
         if(init) {
-            JDBCsetUp.executeUpdate("INSERT INTO curios (uuid,curios_item) VALUES ('"+player.getUUID()+"','"+ curios+"');");
+            SQLSetup.executeUpdate("INSERT INTO curios (uuid,curios_item) VALUES ('"+player.getUUID()+"','"+ curios+"');");
         } else {
-            JDBCsetUp.executeUpdate("UPDATE curios SET curios_item = '"+ curios+"' WHERE uuid = '"+player.getUUID()+"';");
+            SQLSetup.executeUpdate("UPDATE curios SET curios_item = '"+ curios+"' WHERE uuid = '"+player.getUUID()+"';");
         }
     }
 }

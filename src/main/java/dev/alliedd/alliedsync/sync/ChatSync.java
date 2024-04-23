@@ -6,7 +6,7 @@ import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import dev.alliedd.alliedsync.util.JDBCsetUp;
+import dev.alliedd.alliedsync.util.SQLSetup;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -25,7 +25,7 @@ public class ChatSync {
 
     @SubscribeEvent
     public static void onPlayerChat(net.minecraftforge.event.ServerChatEvent event) throws SQLException {
-        JDBCsetUp.executeUpdate("INSERT INTO chat (player, message, timestamp) VALUES ('" + event.getUsername() + "', '" + event.getMessage() + "', '" + current + "');");
+        SQLSetup.executeUpdate("INSERT INTO chat (player, message, timestamp) VALUES ('" + event.getUsername() + "', '" + event.getMessage() + "', '" + current + "');");
     }
 
     @SubscribeEvent
@@ -47,7 +47,7 @@ public class ChatSync {
     }
 
     public static void ReadMessage(PlayerList playerList) throws SQLException {
-        JDBCsetUp.QueryResult queryResult=JDBCsetUp.executeQuery("SELECT * FROM chat WHERE timestamp > " + current+";");
+        SQLSetup.QueryResult queryResult= SQLSetup.executeQuery("SELECT * FROM chat WHERE timestamp > " + current+";");
         ResultSet resultSet= queryResult.getResultSet();
         current = System.currentTimeMillis();
         tick = 0;
