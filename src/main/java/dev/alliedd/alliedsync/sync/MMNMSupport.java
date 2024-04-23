@@ -83,6 +83,7 @@ public class MMNMSupport {
             }else{
                 StoreFruitStats(player,true);
                 StoreEntityStats(player,true);
+                StoreHakiStats(player, true);
             }
         }
     }
@@ -91,6 +92,7 @@ public class MMNMSupport {
         if (ModList.get().isLoaded("mineminenomi")) {
             StoreFruitStats(player, false);
             StoreEntityStats(player, false);
+            StoreHakiStats(player, false);
         }
     }
 
