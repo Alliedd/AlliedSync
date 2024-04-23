@@ -126,6 +126,7 @@ dependencies {
     compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:1.16.5-4.1.0.1:api")
     implementation fg.deobf("curse.maven:MySQL-561280:3685108")
     implementation fg.deobf("curse.maven:mine-mine-no-mi-78726:4682386")
+    implementation fg.deobf("curse.maven:demonslayer-471263:3646726")
 }
 
 // Example for how to get properties into the manifest for reading at runtime.
