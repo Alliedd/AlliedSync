@@ -16,8 +16,6 @@ public class SQLConfig {
     public static ForgeConfigSpec.ConfigValue<String> PASSWORD;
     public static ForgeConfigSpec.ConfigValue<List<String>> SYNC_WORLD;
     public static ForgeConfigSpec.BooleanValue USE_SSL;
-    public static ForgeConfigSpec.BooleanValue SYNC_CHAT;
-
     public static ForgeConfigSpec.ConfigValue<Integer> SERVER_ID;
 
 
@@ -32,7 +30,6 @@ public class SQLConfig {
         PASSWORD = COMMON_BUILDER.comment("password").define("password", "password");
         SERVER_ID = COMMON_BUILDER.comment("Server ID ( Unique Per Server )").define("Server_ID", (int) (Math.random()*Integer.MAX_VALUE));
         SYNC_WORLD = COMMON_BUILDER.comment("The worlds that will be synchronized. If running in server it is supposed to have only one").define("sync_world", new ArrayList<>());
-        SYNC_CHAT= COMMON_BUILDER.comment("Whether synchronize chat").define("sync_chat", true);
         COMMON_BUILDER.pop();
         COMMON_CONFIG = COMMON_BUILDER.build();
     }

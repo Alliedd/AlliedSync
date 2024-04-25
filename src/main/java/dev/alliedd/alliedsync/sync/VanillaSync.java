@@ -3,22 +3,20 @@ package dev.alliedd.alliedsync.sync;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.alliedd.alliedsync.config.SQLConfig;
 import dev.alliedd.alliedsync.util.LocalJsonUtil;
+import dev.alliedd.alliedsync.util.PSThreadPoolFactory;
+import dev.alliedd.alliedsync.util.SQLSetup;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.nbt.JsonToNBT;
-import net.minecraft.potion.Effect;
-import net.minecraft.potion.EffectInstance;
 import net.minecraft.util.text.StringTextComponent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.server.FMLServerStoppedEvent;
-import dev.alliedd.alliedsync.util.SQLSetup;
-import dev.alliedd.alliedsync.util.PSThreadPoolFactory;
 
 import java.io.File;
 import java.io.IOException;
@@ -61,18 +59,18 @@ public class VanillaSync {
                 boolean enable = getServerInfo.getBoolean("enable");
                 if(enable && System.currentTimeMillis() < last_update + 300000.0){
                     event.getEntity().removeTag("player_synced");
-                    serverPlayer.connection.disconnect(new StringTextComponent("playersync.already_online"));
+                    serverPlayer.connection.disconnect(new StringTextComponent("alliedsync.already_online"));
                     return;
                 }
-                SQLSetup.executeUpdate("UPDATE server_info SET enable=false WHERE id=" + lastServer+";");
+                SQLSetup.executeUpdate("UPDATE server_info SET enable= '0' WHERE id=" + lastServer);
             }
 
             getServerInfo.close();
 
 
         }
-        SQLSetup.executeUpdate("UPDATE server_info SET last_update=" + System.currentTimeMillis() + " WHERE id=" + SQLConfig.SERVER_ID.get()+";");
-        SQLSetup.executeUpdate("UPDATE player_data SET online=true,last_server=" + SQLConfig.SERVER_ID.get() + " WHERE uuid='"+player_uuid+"';");
+        SQLSetup.executeUpdate("UPDATE server_info SET last_update=" + System.currentTimeMillis() + " WHERE id=" + SQLConfig.SERVER_ID.get());
+        SQLSetup.executeUpdate("UPDATE player_data SET online= '1',last_server=" + SQLConfig.SERVER_ID.get() + " WHERE uuid='"+player_uuid+"'");
         if(resultSet.next()) {
             //Easy Part
             serverPlayer.setHealth(resultSet.getInt("health"));
@@ -81,7 +79,6 @@ public class VanillaSync {
             serverPlayer.experienceLevel=0;
             serverPlayer.experienceProgress=0;
             serverPlayer.giveExperiencePoints(resultSet.getInt("xp"));
-            serverPlayer.setScore(resultSet.getInt("score"));
             //Equipment
             String armor_data=resultSet.getString("armor");
             if(armor_data.length()>2) {
@@ -99,17 +96,6 @@ public class VanillaSync {
             Map<Integer,String> ender_chest = LocalJsonUtil.StringToEntryMap(resultSet.getString("enderchest"));
             for (Map.Entry<Integer, String> entry : ender_chest.entrySet()) {
                 serverPlayer.getEnderChestInventory().setItem(entry.getKey(),Deserialize(entry));
-            }
-            //Effects
-            String effectData=resultSet.getString("effects");
-            if(effectData.length()>2) {
-                serverPlayer.removeAllEffects();
-                Map<Integer, String> effects = LocalJsonUtil.StringToEntryMap(effectData);
-                for (Map.Entry<Integer, String> entry : effects.entrySet()) {
-                    CompoundNBT effectTag = JsonToNBT.parseTag(entry.getValue().replace("|", ","));
-                    EffectInstance mobEffectInstance = EffectInstance.load(effectTag);
-                    serverPlayer.addEffect(mobEffectInstance);
-                }
             }
             //Advancements
             File gameDir = Objects.requireNonNull(serverPlayer.getServer()).getServerDirectory();
@@ -176,12 +162,12 @@ public class VanillaSync {
 
     @SubscribeEvent
     public static void onServerShutdown(FMLServerStoppedEvent event) throws SQLException {
-        SQLSetup.executeUpdate("UPDATE server_info SET enable= false WHERE id=" + SQLConfig.SERVER_ID.get()+";");
+        SQLSetup.executeUpdate("UPDATE server_info SET enable= '0' WHERE id=" + SQLConfig.SERVER_ID.get());
     }
 
     public static void doPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) throws SQLException, IOException {
         String player_uuid = event.getEntity().getUUID().toString();
-        SQLSetup.executeUpdate("UPDATE player_data SET online= false WHERE uuid='"+player_uuid+"';");
+        SQLSetup.executeUpdate("UPDATE player_data SET online= '0' WHERE uuid='"+player_uuid+"'");
         Store(event.getPlayer(),false,Dist.CLIENT.isDedicatedServer());
     }
 
@@ -205,7 +191,6 @@ public class VanillaSync {
         String player_uuid = player.getUUID().toString();
         //Easy part
         int XP = player.totalExperience;
-        int score=player.getScore();
         int food_level=player.getFoodData().getFoodLevel();
         int health=(int) player.getHealth();
         //Equipment
@@ -222,18 +207,12 @@ public class VanillaSync {
             CompoundNBT itemNBT = inventory.items.get(i).serializeNBT();
             inventoryMap.put(i,itemNBT.toString().replace(",","|").replace("\"","^").replace("{","<").replace("}",">").replace("'","~"));
         }
+
         //EnderChest
         Map<Integer, String> ender_chest=new HashMap<>();
         for (int i=0;i< player.getEnderChestInventory().getContainerSize();i++) {
             CompoundNBT itemNBT = player.getEnderChestInventory().getItem(i).serializeNBT();
             ender_chest.put(i,itemNBT.toString().replace(",","|").replace("\"","^").replace("{","<").replace("}",">").replace("'","~"));
-        }
-        //Effects
-        Map<Effect, EffectInstance> effects= player.getActiveEffectsMap();
-        Map<Integer,String> effectMap=new HashMap<>();
-        for (Map.Entry<Effect, EffectInstance> entry : effects.entrySet()) {
-            CompoundNBT effectTag= entry.getValue().save(new CompoundNBT());
-            effectMap.put(Effect.getId(entry.getKey()),effectTag.toString().replace(",","|"));
         }
         //Advancements
         //File root = serverPlayer.getServer().getServerDirectory();
@@ -262,8 +241,8 @@ public class VanillaSync {
 
         //SQL Operation
         if(init){
-            SQLSetup.executeUpdate("INSERT INTO player_data (uuid,armor,inventory,enderchest,advancements,effects,xp,food_level,health,score,online) VALUES ('"+player_uuid+"','"+equipment+"','"+inventoryMap+"','"+ender_chest+"','"+advancements+"','"+effectMap+"','"+XP+"','"+food_level+"','"+health+"','"+score+"',online=true);");
-        }else SQLSetup.executeUpdate("UPDATE player_data SET inventory = '"+inventoryMap+"',armor='"+equipment+"' ,xp='"+XP+"',effects='"+effectMap+"',enderchest='"+ender_chest+"',score='"+score+"',food_level='"+food_level+"',health='"+health+"',advancements='"+json+"' WHERE uuid = '"+player_uuid+"';");
+            SQLSetup.executeUpdate("INSERT INTO player_data (uuid,armor,inventory,enderchest,advancements,xp,food_level,health,online) VALUES ('"+player_uuid+"','"+equipment+"','"+inventoryMap+"','"+ender_chest+"','"+advancements+"','"+XP+"','"+food_level+"','"+health+"',online=true);");
+        }else SQLSetup.executeUpdate("UPDATE player_data SET inventory = '"+inventoryMap+"',armor='"+equipment+"' ,xp='"+XP+"',enderchest='"+ender_chest+"',food_level='"+food_level+"',health='"+health+"',advancements='"+json+"' WHERE uuid = '"+player_uuid+"';");
     }
 
     private static File[] ScanAdvancementsFile(String player_uuid, File gameDir) {
