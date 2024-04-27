@@ -2,32 +2,32 @@ package dev.alliedd.alliedsync.sync;
 
 import dev.alliedd.alliedsync.util.SQLSetup;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.item.Item;
 import net.minecraftforge.fml.ModList;
-import xyz.pixelatedw.mineminenomi.commands.RemoveDFCommand;
+import xyz.pixelatedw.mineminenomi.api.abilities.AbilityCategory;
+import xyz.pixelatedw.mineminenomi.api.abilities.AbilityCore;
+import xyz.pixelatedw.mineminenomi.api.helpers.AbilityHelper;
+import xyz.pixelatedw.mineminenomi.api.helpers.DevilFruitHelper;
 import xyz.pixelatedw.mineminenomi.data.entity.ability.AbilityDataCapability;
 import xyz.pixelatedw.mineminenomi.data.entity.ability.IAbilityData;
 import xyz.pixelatedw.mineminenomi.data.entity.devilfruit.DevilFruitCapability;
 import xyz.pixelatedw.mineminenomi.data.entity.devilfruit.IDevilFruit;
 import xyz.pixelatedw.mineminenomi.data.entity.entitystats.EntityStatsCapability;
-import xyz.pixelatedw.mineminenomi.data.entity.entitystats.EntityStatsProvider;
 import xyz.pixelatedw.mineminenomi.data.entity.entitystats.IEntityStats;
 import xyz.pixelatedw.mineminenomi.data.entity.haki.HakiDataCapability;
 import xyz.pixelatedw.mineminenomi.data.entity.haki.IHakiData;
-import xyz.pixelatedw.mineminenomi.events.SyncEvents;
-import xyz.pixelatedw.mineminenomi.init.ModCapabilities;
-import xyz.pixelatedw.mineminenomi.init.ModNetwork;
-import xyz.pixelatedw.mineminenomi.items.CharacterCreatorItem;
+import xyz.pixelatedw.mineminenomi.init.ModValues;
+import xyz.pixelatedw.mineminenomi.items.AkumaNoMiItem;
 import xyz.pixelatedw.mineminenomi.packets.server.SSyncAbilityDataPacket;
 import xyz.pixelatedw.mineminenomi.packets.server.SSyncDevilFruitPacket;
 import xyz.pixelatedw.mineminenomi.packets.server.SSyncEntityStatsPacket;
 import xyz.pixelatedw.mineminenomi.packets.server.SSyncHakiDataPacket;
-import xyz.pixelatedw.mineminenomi.packets.server.ui.SOpenCharacterCreatorScreenPacket;
-import xyz.pixelatedw.mineminenomi.screens.PlayerStatsScreen;
+import xyz.pixelatedw.mineminenomi.wypi.WyHelper;
 import xyz.pixelatedw.mineminenomi.wypi.WyNetwork;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Objects;
 
 
 public class MMNMSupport {
@@ -37,6 +37,7 @@ public class MMNMSupport {
             SQLSetup.QueryResult queryResult= SQLSetup.executeQuery("SELECT * FROM mineminenomi WHERE uuid = '"+player.getUUID()+"';");
             ResultSet resultSet = queryResult.getResultSet();
             if (resultSet.next()) {
+                boolean fruitChanged = resultSet.getBoolean("fruit_changed");
                 String fruit_data = resultSet.getString("devil_fruit");
                 String zoan_data = resultSet.getString("zoan_point");
                 String race_data = resultSet.getString("race");
@@ -64,7 +65,19 @@ public class MMNMSupport {
                 IEntityStats entityStats = EntityStatsCapability.get(player);
                 IAbilityData abilityData = AbilityDataCapability.get(player);
                 IHakiData hakiData = HakiDataCapability.get(player);
+                Item fruit = DevilFruitHelper.getDevilFruitItem(fruit_data);
                 devilFruit.setDevilFruit(fruit_data);
+                if (fruitChanged) {
+                    abilityData.clearUnlockedAbilities(AbilityCategory.DEVIL_FRUITS.isPartofCategory());
+                   SQLSetup.executeUpdate("UPDATE mineminenomi SET fruit_changed= '0' WHERE uuid = '"+player.getUUID()+"';");
+                }
+                if (fruit instanceof AkumaNoMiItem) {
+                    for (AbilityCore core : ((AkumaNoMiItem) fruit).getAbilities()) {
+                        if (!AbilityHelper.verifyIfAbilityIsBanned(core) && !abilityData.hasUnlockedAbility(core)) {
+                            abilityData.addUnlockedAbility(core);
+                        }
+                    }
+                }
                 devilFruit.setZoanPoint(zoan_data);
                 entityStats.setRace(race_data);
                 entityStats.setSubRace(subrace_data);
@@ -87,10 +100,12 @@ public class MMNMSupport {
                 hakiData.setBusoshokuHakiExp(busoHaki_data);
                 hakiData.setKenbunshokuHakiExp(kenHaki_data);
                 hakiData.setHakiOveruse(hakiOveruse_data);
-                WyNetwork.sendTo(new SSyncEntityStatsPacket(player.getId(), entityStats), (ServerPlayerEntity)player);
-                WyNetwork.sendTo(new SSyncDevilFruitPacket(player.getId(), devilFruit), (ServerPlayerEntity)player);
-                WyNetwork.sendTo(new SSyncAbilityDataPacket(player.getId(), abilityData), (ServerPlayerEntity)player);
-                WyNetwork.sendTo(new SSyncHakiDataPacket(player.getId(), hakiData), (ServerPlayerEntity)player);
+
+                WyNetwork.sendTo(new SSyncEntityStatsPacket(player.getId(), entityStats), player);
+                WyNetwork.sendTo(new SSyncDevilFruitPacket(player.getId(), devilFruit), player);
+                WyNetwork.sendTo(new SSyncAbilityDataPacket(player.getId(), abilityData), player);
+                WyNetwork.sendTo(new SSyncHakiDataPacket(player.getId(), hakiData), player);
+
             }else{
                 StoreFruitStats(player,true);
                 StoreEntityStats(player,true);
@@ -146,6 +161,7 @@ public class MMNMSupport {
             SQLSetup.executeUpdate("UPDATE mineminenomi SET race = '"+ race+"',sub_race = '"+ sub_race+"',faction = '"+ faction+"',fighting_style = '"+ fighting_style+"',doriki = '"+ doriki+"',cola = '"+ cola+"',max_cola = '"+ max_cola+"',loyalty = '"+ loyalty+"',ultra_cola = '"+ ultra_cola+"',damage_multiplier = '"+ damage_multiplier+"',bounty = '"+ bounty+"',belly = '"+ belly+"',extol = '"+ extol+"',hasshadow = '"+ hasShadow+"',hasheart = '"+ hasHeart+"',hasstrawdoll = '"+ hasStrawdoll+"',isincombat = '"+ isInCombat+"',isrogue = '"+ isRogue+"' WHERE uuid = '"+player.getUUID()+"';");
         }
     }
+
 
     public void StoreFruitStats(PlayerEntity player,boolean init) throws SQLException {
         IDevilFruit devilFruit = DevilFruitCapability.get(player);

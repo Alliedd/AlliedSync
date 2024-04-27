@@ -17,6 +17,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.server.FMLServerStoppedEvent;
+import xyz.pixelatedw.mineminenomi.commands.AbilityCommand;
 
 import java.io.File;
 import java.io.IOException;
@@ -71,6 +72,7 @@ public class VanillaSync {
         }
         SQLSetup.executeUpdate("UPDATE server_info SET last_update=" + System.currentTimeMillis() + " WHERE id=" + SQLConfig.SERVER_ID.get());
         SQLSetup.executeUpdate("UPDATE player_data SET online= '1',last_server=" + SQLConfig.SERVER_ID.get() + " WHERE uuid='"+player_uuid+"'");
+
         if(resultSet.next()) {
             //Easy Part
             serverPlayer.setHealth(resultSet.getInt("health"));
