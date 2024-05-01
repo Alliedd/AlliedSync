@@ -37,7 +37,7 @@ public class CuriosSupport {
                                 if (curios.get(i) == null){
                                     handler.setStackInSlot(i,ItemStack.EMPTY);
                                 }else{
-                                    handler.setStackInSlot(i, ItemStack.of(JsonToNBT.parseTag(curios.get(i).replace("|", ","))));
+                                    handler.setStackInSlot(i, ItemStack.of(JsonToNBT.parseTag(curios.get(i).replace("|", ",").replace("^","\"").replace("<","{").replace(">","}").replace("~", "'"))));
                                 }
 
                             } catch (CommandSyntaxException e) {
@@ -67,12 +67,10 @@ public class CuriosSupport {
             for (int i = 0; i < handler.getSlots(); i++) {
                 if (handler.getStackInSlot(i).isEmpty()) {
                     handler.setStackInSlot(i, Items.AIR.getDefaultInstance());
-                    String sNBT= handler.getStackInSlot(i).serializeNBT().toString().replace(",", "|");
-                    curios.put(i, sNBT);
+                    curios.put(i, handler.getStackInSlot(i).serializeNBT().toString().replace(",","|").replace("\"","^").replace("{","<").replace("}",">").replace("'","~"));
                 }
                 if (!handler.getStackInSlot(i).isEmpty()) {
-                    String sNBT= handler.getStackInSlot(i).serializeNBT().toString().replace(",", "|");
-                    curios.put(i, sNBT);
+                    curios.put(i, handler.getStackInSlot(i).serializeNBT().toString().replace(",","|").replace("\"","^").replace("{","<").replace("}",">").replace("'","~"));
                 }
             }
         });

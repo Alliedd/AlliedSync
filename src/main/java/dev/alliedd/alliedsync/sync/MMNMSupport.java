@@ -154,7 +154,6 @@ public class MMNMSupport {
         boolean hasStrawdoll = stats.hasStrawDoll();
         boolean isInCombat = stats.isInCombatMode();
         boolean isRogue = stats.isRogue();
-
         if(init) {
             SQLSetup.executeUpdate("INSERT INTO mineminenomi (uuid,race,sub_race,faction,fighting_style,doriki,cola,max_cola,loyalty,ultra_cola,damage_multiplier,bounty,belly,extol,hasshadow,hasheart,hasstrawdoll,isincombat,isrogue) VALUES ('"+player.getUUID()+"','"+race+"','"+sub_race+"','"+faction+"','"+fighting_style+"','"+doriki+"','"+cola+"','"+max_cola+"','"+loyalty+"','"+ultra_cola+"','"+damage_multiplier+"','"+bounty+"','"+belly+"','"+extol+"','"+hasShadow+"','"+hasHeart+"','"+hasStrawdoll+"','"+isInCombat+"','"+isRogue+"');");
         } else {

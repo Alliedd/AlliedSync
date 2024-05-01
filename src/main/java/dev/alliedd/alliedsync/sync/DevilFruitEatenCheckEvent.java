@@ -1,15 +1,12 @@
 package dev.alliedd.alliedsync.sync;
 
-import dev.alliedd.alliedsync.AlliedSync;
 import dev.alliedd.alliedsync.util.SQLSetup;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 import xyz.pixelatedw.mineminenomi.api.events.EatDevilFruitEvent;
 
 import java.sql.SQLException;
 
-@Mod.EventBusSubscriber(modid= AlliedSync.MODID)
 public class DevilFruitEatenCheckEvent {
 
     @SubscribeEvent

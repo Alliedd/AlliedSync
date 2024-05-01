@@ -9,6 +9,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.util.text.StringTextComponent;
@@ -199,8 +200,13 @@ public class VanillaSync {
         Map<Integer,String> equipment =new HashMap<>() ;
         for (int i = 0; i < player.inventory.armor.size(); i++) {
             ItemStack itemStack = player.inventory.armor.get(i);
-            if(itemStack.isEmpty()) continue;
-            equipment.put(i,itemStack.serializeNBT().toString().replace(",","|").replace("\"","^").replace("{","<").replace("}",">").replace("'","~"));
+            if(itemStack.isEmpty()) {
+                player.inventory.armor.set(i, Items.AIR.getDefaultInstance());
+                equipment.put(i,itemStack.serializeNBT().toString().replace(",","|").replace("\"","^").replace("{","<").replace("}",">").replace("'","~"));
+            }
+            if(!itemStack.isEmpty()) {
+                equipment.put(i,itemStack.serializeNBT().toString().replace(",","|").replace("\"","^").replace("{","<").replace("}",">").replace("'","~"));
+            }
         }
         //inventory
         PlayerInventory inventory = player.inventory;

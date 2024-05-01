@@ -1,5 +1,6 @@
 package dev.alliedd.alliedsync;
 
+import dev.alliedd.alliedsync.sync.DevilFruitEatenCheckEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -26,6 +27,9 @@ public class AlliedSync
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SQLConfig.COMMON_CONFIG);
         modEventBus.addListener(this::commonSetup);
         MinecraftForge.EVENT_BUS.register(this);
+        if (ModList.get().isLoaded("mineminenomi")) {
+            MinecraftForge.EVENT_BUS.register(DevilFruitEatenCheckEvent.class);
+        }
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
