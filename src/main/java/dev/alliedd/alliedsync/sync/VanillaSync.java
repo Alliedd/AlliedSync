@@ -119,10 +119,12 @@ public class VanillaSync {
             }
         }
         //Mod support
-        CuriosSupport modsSupport = new CuriosSupport();
-        MMNMSupport modSupport = new MMNMSupport();
-        modsSupport.onPlayerJoin(serverPlayer);
-        modSupport.onPlayerJoin(serverPlayer);
+        CuriosSupport curiosSupport = new CuriosSupport();
+        MMNMSupport mmnmSupport = new MMNMSupport();
+        CosmeticArmorSupport cosSupport = new CosmeticArmorSupport();
+        cosSupport.onPlayerJoin(serverPlayer);
+        curiosSupport.onPlayerJoin(serverPlayer);
+        mmnmSupport.onPlayerJoin(serverPlayer);
 
         serverPlayer.addTag("player_synced");
         resultSet.close();
@@ -176,10 +178,12 @@ public class VanillaSync {
 
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) throws SQLException {
-        CuriosSupport modsSupport = new CuriosSupport();
-        MMNMSupport modSupport = new MMNMSupport();
-        modsSupport.onPlayerLeave(event.getPlayer());
-        modSupport.onPlayerLeave(event.getPlayer());
+        CuriosSupport curiosSupport = new CuriosSupport();
+        MMNMSupport mmnmSupport = new MMNMSupport();
+        CosmeticArmorSupport cosSupport = new CosmeticArmorSupport();
+        cosSupport.onPlayerLeave(event.getPlayer());
+        curiosSupport.onPlayerLeave(event.getPlayer());
+        mmnmSupport.onPlayerLeave(event.getPlayer());
         executorService.submit(()->{
             try {
                 doPlayerLogout(event);

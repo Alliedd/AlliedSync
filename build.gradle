@@ -127,6 +127,7 @@ dependencies {
     implementation fg.deobf("curse.maven:MySQL-561280:3685108")
     implementation fg.deobf("curse.maven:mine-mine-no-mi-78726:4682386")
     implementation fg.deobf("curse.maven:demonslayer-471263:3646726")
+    implementation fg.deobf("curse.maven:cosmetic-armor-reworked-237307:5131968")
 }
 
 // Example for how to get properties into the manifest for reading at runtime.

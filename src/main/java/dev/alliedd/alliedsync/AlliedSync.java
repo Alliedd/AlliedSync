@@ -58,6 +58,9 @@ public class AlliedSync
         if(ModList.get().isLoaded("curios")) {
             SQLSetup.executeUpdate("CREATE TABLE IF NOT EXISTS curios (uuid CHAR(36) NOT NULL,curios_item BLOB, PRIMARY KEY (uuid))");
         }
+        if(ModList.get().isLoaded("cosmeticarmorreworked")) {
+            SQLSetup.executeUpdate("CREATE TABLE IF NOT EXISTS cosmeticarmor (uuid CHAR(36) NOT NULL,cosarmor_item BLOB, PRIMARY KEY (uuid))");
+        }
         if(ModList.get().isLoaded("mineminenomi")) {
             SQLSetup.executeUpdate("CREATE TABLE IF NOT EXISTS mineminenomi (uuid CHAR(36) NOT NULL,devil_fruit BLOB,zoan_point BLOB,race BLOB,sub_race BLOB,faction BLOB,fighting_style BLOB,doriki DOUBLE,cola int,max_cola int,loyalty int,ultra_cola int,damage_multiplier DOUBLE,bounty BIGINT,belly BIGINT,extol BIGINT,hasshadow BLOB,hasheart BLOB,hasstrawdoll BLOB,isincombat BLOB,isrogue BLOB,buso_haki FLOAT,ken_haki FLOAT,haki_overuse int,fruit_changed tinyint(1) DEFAULT NULL, PRIMARY KEY (uuid))");
         }
